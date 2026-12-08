@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Presenter view</title>
+<!--
+  presenter-view · MIT · https://github.com/ClaudiusMa/presenter-view
+
+  The speaker's window. Open it through a local server, press "Open audience window",
+  drag that window to the projector and press f there for full screen.
+  Keys here: → / space = next, ← = back, Home = first slide.
+
+  Address options (all optional):
+    ?deck=path/to/index.html     the deck, relative to this page   (default: index.html)
+    &script=path/to/script.md    the script                        (default: script.md beside the deck)
+    &ratio=16:9                  the deck's shape                  (default: 16:9)
+-->
+<style>
+:root { --ink: #f2f2f0; --grey: #8f8f8f; --rule: #272727; --warn: #ffc23d; --ok: #5bd28a; --bad: #ff6b5b;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, "Helvetica Neue", Arial, sans-serif; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #0b0b0b; color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; overflow: hidden; }
+#app { display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); grid-template-rows: auto minmax(0, 1fr); height: 100%; }
+header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; padding: 12px 22px; white-space: nowrap; border-bottom: 1px solid var(--rule); font-size: 16px; color: var(--grey); }
+header b { color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+.clock { font-size: 30px; letter-spacing: -0.02em; }
+.grow { flex: 1; }
+#link { display: inline-flex; align-items: center; gap: 8px; }
+#link::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--bad); }
+#link.on::before { background: var(--ok); }
+button { font: 500 15px var(--sans); color: var(--ink); background: #1a1a1a; border: 1px solid #333; border-radius: 9px; padding: 8px 13px; cursor: pointer; }
+button:hover { background: #242424; }
+#left { padding: 22px; display: flex; flex-direction: column; gap: 18px; min-height: 0; border-right: 1px solid var(--rule); overflow-y: auto; }
+.frame { position: relative; width: 100%; background: #000; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; flex: none; }
+.frame iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; pointer-events: none; }
+.label { font-size: 12px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--grey); margin-bottom: 4px; }
+#cue { font-size: 21px; line-height: 1.35; min-height: 28px; }
+#cue i { font-style: normal; color: var(--warn); }
+#next { font-size: 21px; line-height: 1.3; color: var(--grey); }
+#check { font-size: 14px; line-height: 1.45; color: var(--warn); white-space: pre-line; }
+#script { padding: 26px 40px 60vh; overflow-y: auto; min-height: 0; }
+#script h2 { font-size: 20px; font-weight: 500; color: var(--grey); margin: 0 0 18px; }
+#script p { margin: 0 0 18px; }
+#script .say { font-size: 32px; line-height: 1.3; letter-spacing: -0.015em; }
+#script .note { font-size: 18px; line-height: 1.4; color: var(--grey); }
+#script .press { font-size: 19px; line-height: 1.35; margin: 6px 0 22px; padding: 10px 14px; border-radius: 9px; background: #1c1708; color: var(--warn); border: 1px solid #4a3a0c; }
+#script .press.done { background: none; border-color: var(--rule); color: var(--grey); }
+#script .empty { font-size: 18px; color: var(--grey); }
+@media (max-width: 900px) { #app { grid-template-columns: 1fr; grid-template-rows: auto auto minmax(0, 1fr); } #left { border-right: 0; border-bottom: 1px solid var(--rule); overflow: visible; } #script { padding: 22px 22px 60vh; } }
+code { font-family: ui-monospace, Menlo, monospace; font-size: 0.9em; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <span>Slide <b id="pos">–</b></span>
+    <span class="clock"><b id="clock">00:00</b></span>
+    <button id="reset">Reset timer</button>
+    <span id="link">No audience window</span>
+    <span class="grow"></span>
+    <span>→ / space next · ← back</span>
+    <button id="open">Open audience window</button>
+  </header>
+  <section id="left">
+    <div class="frame"><iframe id="deck" title="Current slide"></iframe></div>
+    <div><div class="label">Now</div><div id="cue"></div></div>
+    <div><div class="label">Next</div><div id="next"></div></div>
+    <div id="check"></div>
+  </section>
+  <section id="script"><p class="empty">Loading…</p></section>
+</div>
+<script>
+(function () {
+  "use strict";
+  var q = new URLSearchParams(location.search);
+  var deckUrl = new URL(q.get("deck") || "index.html", location.href);
+  var scriptUrl = new URL(q.get("script") || "script.md", q.get("script") ? location.href : deckUrl);
+  var ratio = (q.get("ratio") || "16:9").split(":").map(Number);
+  var W = 1920, H = Math.round(W * (ratio[1] || 9) / (ratio[0] || 16));
+
+  var frameEl = document.querySelector(".frame"), deck = document.getElementById("deck"), scriptEl = document.getElementById("script");
+  var embedUrl = new URL(deckUrl); embedUrl.searchParams.set("presenter-embed", "1");
+  deck.style.width = W + "px"; deck.style.height = H + "px";
+  frameEl.style.aspectRatio = W + " / " + H;
+  deck.src = embedUrl.href;
+  function fit() { deck.style.transform = "scale(" + frameEl.clientWidth / W + ")"; }
+  addEventListener("resize", fit); new ResizeObserver(fit).observe(frameEl);
+
+  // ---- script.md: "## N. Title" per slide; "> " lines are what to say; "**[press]**" marks a press.
+  var esc = function (s) { return s.replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var inline = function (s) { return esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*(.+?)\*/g, "<em>$1</em>").replace(/`(.+?)`/g, "<code>$1</code>"); };
+  var PRESS = /^(\*\*\[press\]\*\*|\[press\])\s*/i;
+  var sections = [], scriptError = "";
+
+  function parse(text) {
+    var out = [];
+    var parts = text.replace(/\r\n?/g, "\n").split(/^## /m).slice(1);
+    parts.forEach(function (part) {
+      var lines = part.split("\n"), m = lines[0].match(/^(\d+)[.)]?\s*(.*)$/);
+      if (!m) return;
+      var blocks = [], say = [];
+      var flush = function () { if (say.length) { blocks.push({ kind: "say", text: say.join(" ") }); say = []; } };
+      lines.slice(1).forEach(function (raw) {
+        var line = raw.trim();
+        if (line.charAt(0) === ">") { var t = line.replace(/^>\s?/, ""); if (t) say.push(t); else flush(); return; }
+        flush();
+        if (!line) return;
+        if (PRESS.test(line)) blocks.push({ kind: "press", text: line.replace(PRESS, "") });
+        else blocks.push({ kind: "note", text: line });
+      });
+      flush();
+      out[Number(m[1]) - 1] = { title: m[2].trim(), blocks: blocks };
+    });
+    return out;
+  }
+
+  function load() {
+    return fetch(scriptUrl.href, { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error(r.status + " " + r.statusText);
+      return r.text();
+    }).then(function (t) { sections = parse(t); scriptError = ""; })
+      .catch(function (e) { sections = []; scriptError = "No script loaded from " + scriptUrl.pathname + " (" + e.message + ")."; });
+  }
+
+  function api() { try { return deck.contentWindow && deck.contentWindow.__deck; } catch (_) { return null; } }
+
+  function title(n) { var s = sections[n]; return s && s.title ? s.title : "Slide " + (n + 1); }
+
+  function render(n, b) {
+    var d = api(), st = d ? d.state() : { total: 0, builds: 0 };
+    document.getElementById("pos").textContent = (n + 1) + " / " + st.total;
+    document.getElementById("next").textContent = b < st.builds ? "Press: this slide changes" : n + 1 < st.total ? title(n + 1) : "End of the deck";
+    document.getElementById("cue").innerHTML = st.builds
+      ? (b < st.builds ? "<i>" + (st.builds - b === 1 ? "One more press" : (st.builds - b) + " more presses") + " on this slide</i>" : "All presses done on this slide")
+      : "No press inside this slide";
+    var s = sections[n], presses = 0;
+    if (scriptError) scriptEl.innerHTML = '<p class="empty">' + esc(scriptError) + "</p>";
+    else if (!s) scriptEl.innerHTML = '<p class="empty">No script for slide ' + (n + 1) + ".</p>";
+    else scriptEl.innerHTML = "<h2>" + (n + 1) + ". " + inline(s.title) + "</h2>" + s.blocks.map(function (k) {
+      if (k.kind === "press") { presses += 1; var done = presses <= b; return '<p class="press' + (done ? " done" : "") + '" data-press="' + presses + '">' + (done ? "Pressed" : "Press") + (k.text ? ": " + inline(k.text) : "") + "</p>"; }
+      return '<p class="' + k.kind + '">' + inline(k.text) + "</p>";
+    }).join("");
+    var mark = scriptEl.querySelector('[data-press="' + b + '"]');
+    if (b && mark) scriptEl.scrollTop = mark.offsetTop - scriptEl.offsetTop - 12; else scriptEl.scrollTop = 0;
+  }
+
+  // ---- checks that help whoever wires up a new deck: script and deck should agree.
+  function check() {
+    var d = api(), lines = [];
+    if (!d) { document.getElementById("check").textContent = "The deck did not start presenter-view.js. See AGENTS.md, step 1."; return; }
+    var st = d.state();
+    if (!st.connected) lines.push("This browser has no BroadcastChannel: windows cannot follow each other.");
+    if (!scriptError) {
+      var nScript = sections.filter(Boolean).length;
+      if (nScript !== st.total) lines.push("Script has " + nScript + " slide sections; the deck has " + st.total + " slides.");
+      for (var i = 0; i < st.total; i++) {
+        var s = sections[i], presses = s ? s.blocks.filter(function (k) { return k.kind === "press"; }).length : 0;
+        if (s && presses !== d.builds(i)) lines.push("Slide " + (i + 1) + ": script marks " + presses + " press(es); the deck has " + d.builds(i) + ".");
+      }
+    }
+    document.getElementById("check").textContent = lines.join("\n");
+  }
+
+  // ---- timer: starts on the first move after the presenter opened, from either window.
+  var t0 = 0, first = null, clock = document.getElementById("clock");
+  setInterval(function () {
+    var s = t0 ? Math.floor((Date.now() - t0) / 1000) : 0;
+    clock.textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  }, 250);
+  document.getElementById("reset").onclick = function (e) { t0 = 0; first = null; var d = api(); if (d) { var st = d.state(); first = st.n + "." + st.b; } e.currentTarget.blur(); };
+
+  // ---- presence: is an audience window open in this browser?
+  var seen = {}, link = document.getElementById("link"), presence = null;
+  function watch(name) {
+    try { presence = new BroadcastChannel(name); } catch (_) { return; }
+    presence.onmessage = function (e) {
+      var m = e.data || {};
+      if (m.pv !== 1 || m.role !== "audience") return;
+      if (m.type === "hello") seen[m.from] = Date.now();
+      if (m.type === "bye") delete seen[m.from];
+    };
+  }
+  setInterval(function () {
+    var now = Date.now(), n = 0;
+    for (var k in seen) { if (now - seen[k] < 4000) n++; else delete seen[k]; }
+    link.classList.toggle("on", n > 0);
+    link.textContent = n ? (n === 1 ? "Audience window connected" : n + " audience windows connected") : "No audience window";
+  }, 500);
+
+  deck.addEventListener("load", function () {
+    fit();
+    load().then(function () {
+      var d = api();
+      if (!d) { render(0, 0); check(); return; }
+      var st = d.state(); first = st.n + "." + st.b;
+      var settled = Date.now() + 1200;   // joining an audience window that is already on slide 7 is not "starting the talk"
+      d.subscribe(function (n, b) { if (Date.now() < settled) first = n + "." + b; else if (!t0 && n + "." + b !== first) t0 = Date.now(); render(n, b); });
+      render(Math.max(0, st.n), st.b);
+      check();
+      if (!presence && st.channel) watch(st.channel);
+    });
+  });
+
+  addEventListener("keydown", function (e) {
+    var d = api(); if (!d || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (["ArrowRight", "ArrowDown", " ", "Enter", "PageDown"].indexOf(e.key) >= 0) { e.preventDefault(); d.next(); }
+    else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].indexOf(e.key) >= 0) { e.preventDefault(); d.prev(); }
+    else if (e.key === "Home") { e.preventDefault(); d.show(0, 0); }
+  });
+
+  document.getElementById("open").onclick = function (e) {
+    var d = api(), st = d ? d.state() : { n: 0, b: 0 }, u = new URL(deckUrl);
+    u.hash = (st.n + 1) + (st.b ? "." + st.b : "");
+    window.open(u.href, "presenter-view-audience", "width=1280,height=720");
+    e.currentTarget.blur();
+  };
+})();
+</script>
+</body>
+</html>
