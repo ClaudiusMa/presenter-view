@@ -138,7 +138,7 @@ Then open `http://127.0.0.1:8000/presenter.html` (if the deck file is not `index
 1. The area under "Next" shows no yellow warning. A warning names what to fix: the script and deck disagree on the number of slides or presses, or the deck did not start the script.
 2. The script for slide 1 is shown on the right.
 3. Press "Open audience view". The deck opens in a new tab, and the presenter header says "Audience view connected".
-4. Press → in the presenter until you pass a slide with presses. The audience tab moves on every press, and the press cue counts down.
+4. Press → in the presenter until you pass a slide with presses. The audience tab moves on every press, and the "Presses" bar under the slide fills up.
 5. Press → in the audience tab. The presenter follows.
 6. Reload the audience tab. It comes back on the same slide and press, and the presenter does not move.
 7. The deck still looks exactly as it did before your change.
