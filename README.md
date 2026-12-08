@@ -4,7 +4,7 @@ A presenter view and an audience view for any HTML slide deck, in one small scri
 
 Make your deck however you like: by hand, with an AI agent, in any style. Add `presenter-view.js` and you get:
 
-- **an audience window**: your deck, unchanged, full screen on the projector;
+- **an audience view**: your deck, unchanged, in a new tab you put full screen on the projector;
 - **a presenter window**: the current slide, your script for it, the next slide, how many presses are left inside the slide, and a timer;
 - **windows that follow each other**: press → in either one and both move. A reload comes back to the same slide.
 
@@ -18,7 +18,7 @@ cd presenter-view
 node serve.mjs
 ```
 
-Open `http://127.0.0.1:8000/presenter.html?deck=example/index.html`, press **Open audience window**, then press → .
+Open `http://127.0.0.1:8000/presenter.html?deck=example/index.html`, press **Open audience view** (it opens a new tab), then press → in either tab.
 
 ## Add it to your deck
 

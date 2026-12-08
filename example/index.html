@@ -5,50 +5,51 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How a lighthouse works</title>
 <!--
-  Example deck for presenter-view. Everything in <style> is this deck's own look:
+  Example deck for presenter-view. Everything in the style block is this deck's own look:
   presenter-view.js only adds classes (pv-current, pv-built) and never styles anything.
   Keys: → / space next, ← back, f full screen.
   Presenter view: /presenter.html?deck=example/index.html
 -->
 <style>
-:root { --ink: #14181f; --paper: #f4f1ea; --sea: #1f4e6b; --light: #f2b632; --grey: #6b7078;
-  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, "Helvetica Neue", Arial, sans-serif; }
+/* This deck's own look: three sizes, two weights, three colours (ink, grey, accent) on one background. */
+:root {
+  --ink: #0d0d0d; --grey: #5d5d5d; --accent: #3a83f7; --bg: #fcfcfc;
+  --sans: ui-sans-serif, -apple-system, system-ui, "Segoe UI", Helvetica, Arial, sans-serif;
+  --big: 500 96px/1.1 var(--sans); --mid: 400 48px/1.3 var(--sans); --small: 400 28px/1.4 var(--sans);
+  --enter: cubic-bezier(0.19, 1, 0.22, 1);
+}
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
 
 /* A fixed 1920×1080 stage, scaled to fit the window. */
 #stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0;
-  background: var(--paper); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; overflow: hidden; }
+  background: var(--bg); color: var(--ink); font: var(--mid); -webkit-font-smoothing: antialiased; overflow: hidden; }
 
 /* presenter-view contract: only the current slide is visible. */
-[data-slide] { position: absolute; inset: 0; padding: 140px 160px; opacity: 0; visibility: hidden; transition: opacity .35s ease, visibility 0s .35s; }
-[data-slide].pv-current { opacity: 1; visibility: visible; transition: opacity .35s ease; }
+[data-slide] { position: absolute; inset: 0; padding: 160px; opacity: 0; visibility: hidden; transition: opacity 300ms ease, visibility 0s 300ms; }
+[data-slide].pv-current { opacity: 1; visibility: visible; transition: opacity 300ms ease; }
 
 /* presenter-view contract: a step appears when its press has happened. */
-[data-build] { opacity: 0; transform: translateY(16px); transition: opacity .4s ease, transform .5s cubic-bezier(.2, .8, .2, 1); }
+[data-build] { opacity: 0; transform: translateY(12px); transition: opacity 300ms ease, transform 600ms var(--enter); }
 [data-build].pv-built { opacity: 1; transform: none; }
 
-h1 { font-size: 132px; line-height: 1; letter-spacing: -0.035em; margin: 0; font-weight: 700; }
-h2 { font-size: 84px; line-height: 1.05; letter-spacing: -0.03em; margin: 0 0 56px; font-weight: 650; }
-p.lead { font-size: 44px; line-height: 1.3; color: var(--grey); margin: 40px 0 0; max-width: 1300px; }
+h1, h2 { font: var(--big); letter-spacing: -0.03em; margin: 0 0 48px; max-width: 1500px; }
+p { margin: 0; max-width: 1300px; color: var(--grey); }
+p.small { font: var(--small); margin-top: 32px; }
 ol { list-style: none; padding: 0; margin: 0; counter-reset: n; }
-ol li { counter-increment: n; font-size: 56px; line-height: 1.2; margin: 0 0 44px; display: flex; gap: 36px; align-items: baseline; }
-ol li::before { content: counter(n); font-size: 40px; color: var(--sea); font-weight: 700; width: 48px; }
+ol li { counter-increment: n; margin: 0 0 40px; display: flex; gap: 32px; align-items: baseline; }
+ol li::before { content: counter(n); color: var(--accent); font-weight: 500; width: 40px; }
+.accent { color: var(--accent); }
 
-.dark { background: var(--sea); color: var(--paper); }
-.dark p.lead { color: #b9cad6; }
-
-/* slide 4: the beam sweeps once the press reveals it */
-.tower { position: absolute; right: 300px; bottom: 0; width: 120px; height: 560px; background: var(--paper); clip-path: polygon(22% 0, 78% 0, 100% 100%, 0 100%); }
-.lamp { position: absolute; right: 330px; bottom: 560px; width: 60px; height: 60px; border-radius: 50%; background: var(--light); box-shadow: 0 0 60px 20px rgba(242, 182, 50, .55); }
-.beam { position: absolute; right: 360px; bottom: 590px; width: 1400px; height: 0; transform-origin: right center; }
+/* slide 4: a lighthouse drawn in the two ink colours; the beam is the accent and sweeps once its press reveals it */
+.tower { position: absolute; right: 300px; bottom: 0; width: 120px; height: 520px; background: var(--ink); clip-path: polygon(22% 0, 78% 0, 100% 100%, 0 100%); }
+.lamp { position: absolute; right: 330px; bottom: 520px; width: 60px; height: 60px; border-radius: 50%; background: var(--accent); }
+.beam { position: absolute; right: 360px; bottom: 550px; width: 1400px; height: 0; transform-origin: right center; }
 .beam::before { content: ""; position: absolute; right: 0; top: -70px; width: 1400px; height: 140px;
-  background: linear-gradient(to left, rgba(242, 182, 50, .7), rgba(242, 182, 50, 0)); clip-path: polygon(0 0, 100% 45%, 100% 55%, 0 100%); }
+  background: linear-gradient(to left, color-mix(in srgb, var(--accent) 60%, transparent), transparent); clip-path: polygon(0 0, 100% 45%, 100% 55%, 0 100%); }
 .pv-current .beam.pv-built { animation: sweep 4s ease-in-out infinite alternate; }
 @keyframes sweep { from { transform: rotate(-14deg); } to { transform: rotate(10deg); } }
-
-.big { font-size: 220px; font-weight: 750; letter-spacing: -0.05em; line-height: 1; color: var(--sea); }
-.small { font-size: 32px; color: var(--grey); margin-top: 24px; }
+@media (prefers-reduced-motion: reduce) { .pv-current .beam.pv-built { animation: none; } }
 </style>
 </head>
 <body>
@@ -56,12 +57,12 @@ ol li::before { content: counter(n); font-size: 40px; color: var(--sea); font-we
 
   <section data-slide>
     <h1>How a lighthouse works</h1>
-    <p class="lead">A short example deck for presenter-view.</p>
+    <p>A short example deck for presenter-view.</p>
   </section>
 
   <section data-slide>
     <h2>One job: be seen, and be told apart.</h2>
-    <p class="lead">A ship's crew has to know a light is there, and know which light it is.</p>
+    <p>A ship's crew has to know a light is there, and know which light it is.</p>
   </section>
 
   <section data-slide>
@@ -73,22 +74,22 @@ ol li::before { content: counter(n); font-size: 40px; color: var(--sea); font-we
     </ol>
   </section>
 
-  <section data-slide class="dark">
+  <section data-slide>
     <h2>The sweep is the signal.</h2>
-    <p class="lead">Seen from the sea, a turning beam is a flash.</p>
+    <p>Seen from the sea, a turning beam is a flash.</p>
     <div class="tower"></div><div class="lamp"></div>
     <div class="beam" data-build="1"></div>
   </section>
 
   <section data-slide>
-    <div class="big">5 s</div>
-    <p class="lead">Each light flashes in its own rhythm, printed on the chart. Count the seconds and you know where you are.</p>
+    <h2>One flash every <span class="accent">5 seconds</span></h2>
+    <p>Each light flashes in its own rhythm, printed on the chart. Count the seconds and you know where you are.</p>
     <p class="small">An invented rhythm, for this example.</p>
   </section>
 
   <section data-slide>
     <h1>Thank you</h1>
-    <p class="lead">Questions?</p>
+    <p>Questions?</p>
   </section>
 
 </div>

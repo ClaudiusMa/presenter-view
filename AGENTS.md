@@ -5,7 +5,7 @@ Read this file in full when someone asks you to "add presenter view", "add speak
 ## What you are adding
 
 - **Audience view**: the deck itself, as it is. Every open copy of it follows the others: press → in any window and all of them move.
-- **Presenter view**: `presenter.html`, a speaker window with the current slide, the script for that slide, the next slide's title, a cue for presses left inside the slide, a timer, and a button that opens the audience window.
+- **Presenter view**: `presenter.html`, a speaker window with the current slide, the script for that slide, the next slide's title, a cue for presses left inside the slide, a timer, and a button that opens the audience view in a new tab.
 - **Reload safety**: the slide and press are kept in the address (`#3`, `#3.1`), so a reload comes back to the same place.
 
 ## What you must not change
@@ -137,10 +137,10 @@ Then open `http://127.0.0.1:8000/presenter.html` (if the deck file is not `index
 
 1. The area under "Next" shows no yellow warning. A warning names what to fix: the script and deck disagree on the number of slides or presses, or the deck did not start the script.
 2. The script for slide 1 is shown on the right.
-3. Press "Open audience window". The header says "Audience window connected".
-4. Press → in the presenter until you pass a slide with presses. The audience window moves on every press, and the press cue counts down.
-5. Press → in the audience window. The presenter follows.
-6. Reload the audience window. It comes back on the same slide and press, and the presenter does not move.
+3. Press "Open audience view". The deck opens in a new tab, and the presenter header says "Audience view connected".
+4. Press → in the presenter until you pass a slide with presses. The audience tab moves on every press, and the press cue counts down.
+5. Press → in the audience tab. The presenter follows.
+6. Reload the audience tab. It comes back on the same slide and press, and the presenter does not move.
 7. The deck still looks exactly as it did before your change.
 
 If you cannot run a browser, say so and list which of these steps the user should do.
@@ -149,7 +149,7 @@ Presenter address options: `?deck=path.html` (relative to `presenter.html`), `&s
 
 ## Limits to tell the user about
 
-- **Same browser, same profile, same address.** The windows talk through the browser's `BroadcastChannel`. They follow each other only inside one browser on one computer, in the same profile, at the same address. `http://localhost:8000` and `http://127.0.0.1:8000` are different addresses and do not see each other; a private window does not see a normal one. Two screens of one computer are fine: drag the audience window to the projector and press `f`.
+- **Same browser, same profile, same address.** The windows talk through the browser's `BroadcastChannel`. They follow each other only inside one browser on one computer, in the same profile, at the same address. `http://localhost:8000` and `http://127.0.0.1:8000` are different addresses and do not see each other; a private window does not see a normal one. Two screens of one computer use the same browser, so they work the same way: drag the audience tab onto the projector and press `f`.
 - **Not across devices.** A phone or a second laptop cannot be the presenter. That would need a server relaying messages, which this project deliberately does not include.
-- **`window.open`.** Some embedded browsers open the audience window as a tab instead of a window. Open the deck's address yourself in a new window then; it joins on its own.
+- **The audience opens as a tab.** "Open audience view" opens the deck in a new tab of the same browser (pressing it again reuses that tab). To put it on the projector, drag the tab out of the window onto that screen and press `f`. Any copy of the deck opened by hand at the same address joins on its own.
 - **One deck per path.** Two different decks served at the same path in one browser would share a channel; pass `channel` to separate them.
