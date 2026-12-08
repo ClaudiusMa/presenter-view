@@ -45,7 +45,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .secondary:hover { background: var(--fill-hover); }
 .ghost { background: transparent; }
 .ghost:hover { background: var(--hover); }
-#clock { font: var(--m); font-weight: 500; font-variant-numeric: tabular-nums; padding: 0 10px; margin-left: -6px; }
+#clock { font: var(--m); font-weight: 500; font-variant-numeric: tabular-nums; }
 .status { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; color: var(--text-3); }
 .status.on { color: var(--text); }
 .status.on .icon { color: var(--accent); }
@@ -85,9 +85,10 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 <div id="app">
   <header>
     <span id="pos">–</span>
-    <button id="clock" class="ghost" title="Timer. Click to reset" aria-label="Timer, click to reset">00:00</button>
+    <span id="clock" role="timer">00:00</span>
     <span id="link" class="status"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><circle class="dot" cx="8" cy="8" r="2.75"/></svg><span>No audience view</span></span>
     <span class="grow"></span>
+    <button id="reset" class="ghost">Reset timer</button>
     <button id="open" class="secondary">Open audience view</button>
   </header>
   <section id="left">
@@ -204,7 +205,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     var s = t0 ? Math.floor((Date.now() - t0) / 1000) : 0;
     clock.textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
   }, 250);
-  document.getElementById("clock").onclick = function (e) { t0 = 0; first = null; var d = api(); if (d) { var st = d.state(); first = st.n + "." + st.b; } e.currentTarget.blur(); };
+  document.getElementById("reset").onclick = function (e) { t0 = 0; first = null; var d = api(); if (d) { var st = d.state(); first = st.n + "." + st.b; } e.currentTarget.blur(); };
 
   // ---- presence: is an audience window open in this browser?
   var seen = {}, link = document.getElementById("link"), presence = null;
@@ -249,8 +250,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     var d = api(), st = d ? d.state() : { n: 0, b: 0 }, u = new URL(deckUrl);
     u.hash = (st.n + 1) + (st.b ? "." + st.b : "");
     // A new tab (no size given). The name makes a second press reuse that tab instead of opening another.
-    var w = window.open(u.href, "presenter-view-audience");
-    if (w) w.focus();
+    window.open(u.href, "presenter-view-audience");
     e.currentTarget.blur();
   };
 })();
