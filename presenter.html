@@ -33,7 +33,8 @@ code { font: inherit; }
 #app { display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); grid-template-rows: auto minmax(0, 1fr); height: 100%; }
 header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 12px 20px; white-space: nowrap; border-bottom: 1px solid var(--border); color: var(--text-2); }
 header b { color: var(--text); font-variant-numeric: tabular-nums; }
-.clock b { font: var(--m); font-weight: 500; }
+.clock { font: var(--m); font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text); background: none; height: auto; padding: 0; }
+.clock:hover { background: none; color: var(--text-2); }
 .grow { flex: 1; }
 #link { display: inline-flex; align-items: center; gap: 8px; }
 #link::before { content: ""; width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--text-2); }
@@ -47,7 +48,8 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .frame iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; pointer-events: none; }
 .label { color: var(--text-2); margin-bottom: 4px; }
 #cue, #next { font: var(--m); }
-#cue i { font-style: normal; color: var(--accent); }
+#cue { color: var(--accent); }
+#cue:empty { display: none; }
 #next { color: var(--text-2); }
 #check { color: var(--accent); white-space: pre-line; }
 #script { padding: 24px 40px 60vh; overflow-y: auto; min-height: 0; }
@@ -63,17 +65,15 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 <body>
 <div id="app">
   <header>
-    <span>Slide <b id="pos">–</b></span>
-    <span class="clock"><b id="clock">00:00</b></span>
-    <button id="reset">Reset timer</button>
+    <b id="pos">–</b>
+    <button id="clock" class="clock" title="Click to reset">00:00</button>
     <span id="link">No audience view</span>
     <span class="grow"></span>
-    <span>→ / space next · ← back</span>
     <button id="open">Open audience view</button>
   </header>
   <section id="left">
     <div class="frame"><iframe id="deck" title="Current slide"></iframe></div>
-    <div><div class="label">Now</div><div id="cue"></div></div>
+    <div id="cue"></div>
     <div><div class="label">Next</div><div id="next"></div></div>
     <div id="check"></div>
   </section>
@@ -139,10 +139,9 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   function render(n, b) {
     var d = api(), st = d ? d.state() : { total: 0, builds: 0 };
     document.getElementById("pos").textContent = (n + 1) + " / " + st.total;
-    document.getElementById("next").textContent = b < st.builds ? "Press: this slide changes" : n + 1 < st.total ? title(n + 1) : "End of the deck";
-    document.getElementById("cue").innerHTML = st.builds
-      ? (b < st.builds ? "<i>" + (st.builds - b === 1 ? "One more press" : (st.builds - b) + " more presses") + " on this slide</i>" : "All presses done on this slide")
-      : "No press inside this slide";
+    document.getElementById("next").textContent = n + 1 < st.total ? title(n + 1) : "End";
+    var left = st.builds - b;
+    document.getElementById("cue").textContent = left > 0 ? (left === 1 ? "1 more press on this slide" : left + " more presses on this slide") : "";
     var s = sections[n], presses = 0;
     if (scriptError) scriptEl.innerHTML = '<p class="empty">' + esc(scriptError) + "</p>";
     else if (!s) scriptEl.innerHTML = '<p class="empty">No script for slide ' + (n + 1) + ".</p>";
@@ -177,7 +176,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     var s = t0 ? Math.floor((Date.now() - t0) / 1000) : 0;
     clock.textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
   }, 250);
-  document.getElementById("reset").onclick = function (e) { t0 = 0; first = null; var d = api(); if (d) { var st = d.state(); first = st.n + "." + st.b; } e.currentTarget.blur(); };
+  document.getElementById("clock").onclick = function (e) { t0 = 0; first = null; var d = api(); if (d) { var st = d.state(); first = st.n + "." + st.b; } e.currentTarget.blur(); };
 
   // ---- presence: is an audience window open in this browser?
   var seen = {}, link = document.getElementById("link"), presence = null;
